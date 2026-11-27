@@ -230,6 +230,16 @@ unsigned int VDFboShader::createInputTexture(const JsonTree &json) {
 			mSequenceManualControl = true;
 			mSequencePlaying = false;
 		}
+		// "sequencebpm": 128 plays the sequence on its own clock (no Live, no audio file), one image
+		// every "sequencebeats" beats (default 1; 4 = one per bar in 4/4): manual playback at
+		// bpm / 60 / beats images per second (speed 1.0 = 15 fps, see getFboTexture())
+		else if (json.hasChild("sequencebpm") && json.getValueForKey<float>("sequencebpm") > 0.0f) {
+			const float beats = json.hasChild("sequencebeats") && json.getValueForKey<float>("sequencebeats") > 0.0f
+				? json.getValueForKey<float>("sequencebeats") : 1.0f;
+			mSequenceManualControl = true;
+			mSequencePlaying = true;
+			mSequenceSpeed = json.getValueForKey<float>("sequencebpm") / 60.0f / beats / 15.0f;
+		}
 		loadNextTexture(1);
 		break;
 	case VDTextureMode::TEXT: // text
@@ -603,13 +613,14 @@ ci::gl::Texture2dRef VDFboShader::getFboTexture() {
 				if (mSequencePlaying && mTextureCount > 0 && dt > 0.0 && dt < 1.0) {
 					const float kBaseFps = 15.0f; // speed == 1.0 maps to this frame rate
 					mSequenceAccumulator += (float)dt * kBaseFps * mSequenceSpeed * (mSequenceReversed ? -1.0f : 1.0f);
+					// frames are numbered 1..mTextureCount (no frame 0): wrap within that range
 					while (mSequenceAccumulator >= 1.0f) {
 						mSequenceAccumulator -= 1.0f;
-						loadNextTexture((mCurrentImageSequenceIndex + 1) % mTextureCount);
+						loadNextTexture(mCurrentImageSequenceIndex >= (int)mTextureCount ? 1 : mCurrentImageSequenceIndex + 1);
 					}
 					while (mSequenceAccumulator <= -1.0f) {
 						mSequenceAccumulator += 1.0f;
-						loadNextTexture((mCurrentImageSequenceIndex - 1 + mTextureCount) % mTextureCount);
+						loadNextTexture(mCurrentImageSequenceIndex <= 1 ? (int)mTextureCount : mCurrentImageSequenceIndex - 1);
 					}
 				}
 				// manual control never runs the mPreloadTextures progress-tracking branch below

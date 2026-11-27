@@ -262,6 +262,7 @@ namespace videodromm
 		void					setSpeed(unsigned int aFboIndex, float aSpeed) { mVDSession->setSpeed(aFboIndex, aSpeed); }
 		int						getPosition(unsigned int aFboIndex) { return mVDSession->getPosition(aFboIndex); }
 		void					setPlayheadPosition(unsigned int aFboIndex, int aPosition) { mVDSession->setPlayheadPosition(aFboIndex, aPosition); }
+		void					stepSequenceFrame(unsigned int aFboIndex, int aDelta) { mVDSession->stepSequenceFrame(aFboIndex, aDelta); }
 		int						getMaxFrame(unsigned int aFboIndex) { return mVDSession->getMaxFrame(aFboIndex); }
 		void					setVideoVolume(unsigned int aFboIndex, float aVolume) { mVDSession->setVideoVolume(aFboIndex, aVolume); }
 		float					getVideoVolume(unsigned int aFboIndex) { return mVDSession->getVideoVolume(aFboIndex); }

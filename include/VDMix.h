@@ -259,6 +259,10 @@ namespace videodromm
 		void							showSequenceFrame(unsigned int aFboIndex, int aPosition) {
 			if (aFboIndex < mFboShaderList.size() && mFboShaderList[aFboIndex]->isSequence()) mFboShaderList[aFboIndex]->showSequenceFrame(aPosition);
 		}
+		// previous (-1) / next (+1) image of fbo aFboIndex's sequence, held
+		void							stepSequenceFrame(unsigned int aFboIndex, int aDelta) {
+			if (aFboIndex < mFboShaderList.size() && mFboShaderList[aFboIndex]->isSequence()) mFboShaderList[aFboIndex]->stepSequenceFrame(aDelta);
+		}
 		void							setPlayheadPosition(unsigned int aFboIndex, int aPosition) {
 			if (VDVideoSourceRef video = videoFor(aFboIndex)) video->setPlayheadPosition(aPosition);
 			else mFboShaderList[getValidFboIndex(aFboIndex)]->setPlayheadPosition(aPosition);

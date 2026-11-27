@@ -294,10 +294,12 @@ namespace videodromm
 		int										getPosition() {
 			return mCurrentImageSequenceIndex;
 		}
+		// sequence images are numbered 1..mTextureCount (no image 0): the last one used to be
+		// out of reach (clamped to count - 1), the deck's last slide among them
 		void									setPlayheadPosition(int aPosition) {
 			mSequenceManualControl = true;
-			if (aPosition < 0) aPosition = 0;
-			if (mTextureCount > 0 && aPosition > mTextureCount - 1) aPosition = mTextureCount - 1;
+			if (aPosition < 1) aPosition = 1;
+			if (mTextureCount > 0 && aPosition > (int)mTextureCount) aPosition = (int)mTextureCount;
 			loadNextTexture((unsigned int)aPosition);
 		}
 		// one still image of the sequence, held (a slide picked by the deck: websocket "slide" event)
@@ -306,8 +308,16 @@ namespace videodromm
 			mSequencePlaying = false;
 			setPlayheadPosition(aPosition);
 		}
+		// previous/next image, held (the Fbos pane's < > buttons), wrapping around
+		void									stepSequenceFrame(int aDelta) {
+			if (mTextureMode != VDTextureMode::SEQUENCE || mTextureCount < 1) return;
+			const int count = (int)mTextureCount;
+			int position = mCurrentImageSequenceIndex < 1 ? 1 : mCurrentImageSequenceIndex;
+			position = ((position - 1 + aDelta) % count + count) % count + 1;
+			showSequenceFrame(position);
+		}
 		int										getMaxFrame() {
-			return mTextureCount > 0 ? mTextureCount - 1 : 0;
+			return mTextureCount > 0 ? (int)mTextureCount : 1;
 		}
 		bool handleMouseDown(MouseEvent event)
 		{

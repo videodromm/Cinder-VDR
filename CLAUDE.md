@@ -1203,3 +1203,19 @@ not run yet.
 `assets/glsl/<folder>/track.json` "project" is read (upper case; missing/broken = none), `getFolderProject()` (also on
 the facade). VDRUI's `VDUIFolders` draws the list under one `SeparatorText` per project (sorted), then "Other". Same
 grouping as the WebApp's folder picker. Release x64 builds (VDRUIProject); not run yet.
+
+## Added + fixed (2026-11-27, sequence on its own bpm clock, < > buttons, image numbering 1..count)
+- **`"sequencebpm"` / `"sequencebeats"`** (fbo json, texture block, SEQUENCE mode): the sequence plays on its own
+  clock, with no Live and no audio file (`IBARBEAT` doesn't move then): manual playback, playing, speed =
+  bpm / 60 / beats / 15 (speed 1.0 = 15 fps). `sequencebeats` defaults to 1 (an image per beat); 4 = one per bar.
+  First use: `assets/glsl/batchass-eye` (70 eye photos in `assets/imgseq/batchass-eye`, 1280x720 centre-cropped,
+  `sources.txt` maps each image to its original in `import/EYEnimation`; 128 bpm, one per bar; shader `inputImage.fs`).
+- **Images are numbered 1..count, the code assumed 0..count-1:** manual playback wrapped through a missing image 0
+  and never showed the last one; `setPlayheadPosition()` clamped to count - 1, so the deck's **last slide** (and the
+  scrub slider's) was out of reach. Now 1..count everywhere (`getMaxFrame()` = count, the scrub slider starts at 1
+  for a sequence, 0 for a video).
+- **`<` `>` buttons** in the Fbos pane for a sequence (after `b` and `r`): previous/next image, held (paused),
+  wrapping (`stepSequenceFrame`, VDFboShader → VDMix → VDSession → facade). For the slides without the deck; reveal's
+  up/down have no equivalent (the export is one flat numbered list).
+- `assets/glsl/ableton/fbo0.json`: `texturecount` 39 -> 38 (the export has 38 slides).
+- Release x64 builds (VDRUIProject), VERSION 6.11.27.1 in both blocks. Not run yet.
