@@ -98,6 +98,19 @@ namespace videodromm
 		}
 		// uniform index an action sets (wsp/won/wof/wpv-free), -1 otherwise
 		static int uniformOfAction(const std::string& aAction, std::string* aCommand = nullptr) {
+			// several actions joined with "+" (2026-11-28): the first part that sets a uniform
+			std::size_t plus = aAction.find('+');
+			if (plus != std::string::npos) {
+				std::size_t start = 0;
+				while (start <= aAction.size()) {
+					std::size_t end = aAction.find('+', start);
+					if (end == std::string::npos) end = aAction.size();
+					int u = uniformOfAction(aAction.substr(start, end - start), aCommand);
+					if (u >= 0) return u;
+					start = end + 1;
+				}
+				return -1;
+			}
 			std::size_t first = aAction.find('_');
 			if (first == std::string::npos) return -1;
 			std::string cmd = aAction.substr(0, first);

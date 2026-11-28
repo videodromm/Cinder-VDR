@@ -19,7 +19,9 @@ void VDKeyboard::setupKeyboard(VDMediatorObservableRef aVDMediator) {
 }
 
 // 0 <-> 1, through the mediator like the UI's toggle buttons (websocket clients follow)
-void VDKeyboard::toggleUniform(unsigned int aIndex) {
+void VDKeyboard::toggleUniform(int aKeyCode, unsigned int aIndex) {
+	// a held key repeats keyDown: toggle once per press (review 2026-11-28)
+	if (!mHeldToggleKeys.insert(aKeyCode).second) return;
 	mVDMediator->setUniformValue(aIndex, mVDUniforms->getUniformValue(aIndex) != 0.0f ? 0.0f : 1.0f);
 }
 
@@ -71,25 +73,29 @@ bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 		}
 		else {
 			// g alone: Greyscale (2026-11-28; shift/ctrl+g still move the green)
-			toggleUniform(mVDUniforms->IGREYSCALE);
+			toggleUniform(event.getCode(), mVDUniforms->IGREYSCALE);
 		}
 		break;
 	// toggles named like VDUI's buttons (2026-11-28; their tooltips show the key); ctrl+key left free
 	case KeyEvent::KEY_v:
-		if (isModDown) { handled = false; break; }
-		toggleUniform(mVDUniforms->IVIGNETTE);
+		// alone only: Ctrl/Alt/Shift + the letter are left to other uses
+		if (isModDown || isAltDown || isShiftDown) { handled = false; break; }
+		toggleUniform(event.getCode(), mVDUniforms->IVIGNETTE);
 		break;
 	case KeyEvent::KEY_t:
-		if (isModDown) { handled = false; break; }
-		toggleUniform(mVDUniforms->ITOGGLE);
+		// alone only: Ctrl/Alt/Shift + the letter are left to other uses
+		if (isModDown || isAltDown || isShiftDown) { handled = false; break; }
+		toggleUniform(event.getCode(), mVDUniforms->ITOGGLE);
 		break;
 	case KeyEvent::KEY_e:
-		if (isModDown) { handled = false; break; }
-		toggleUniform(mVDUniforms->IEDGE);
+		// alone only: Ctrl/Alt/Shift + the letter are left to other uses
+		if (isModDown || isAltDown || isShiftDown) { handled = false; break; }
+		toggleUniform(event.getCode(), mVDUniforms->IEDGE);
 		break;
 	case KeyEvent::KEY_c:
-		if (isModDown) { handled = false; break; }
-		toggleUniform(mVDUniforms->ICLEAR);
+		// alone only: Ctrl/Alt/Shift + the letter are left to other uses
+		if (isModDown || isAltDown || isShiftDown) { handled = false; break; }
+		toggleUniform(event.getCode(), mVDUniforms->ICLEAR);
 		break;
 	case KeyEvent::KEY_b:
 		if (isAltDown) {
@@ -203,6 +209,7 @@ bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 	return event.isHandled();
 }
 bool VDKeyboard::handleKeyUp(KeyEvent& event) {
+	mHeldToggleKeys.erase(event.getCode());
 	bool handled = true;
 #if defined( CINDER_COCOA )
 	bool isModDown = event.isMetaDown();

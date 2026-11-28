@@ -4,6 +4,7 @@
 */
 
 #pragma once
+#include <set>
 #include "cinder/Cinder.h"
 #if defined( _WIN32 ) && ! defined( WIN32_LEAN_AND_MEAN )
 // must be defined before the first Windows header (pulled in by cinder/app/App.h) is seen,
@@ -49,7 +50,9 @@ namespace videodromm
 		VDUniformsRef						mVDUniforms;
 		//Mediator
 		VDMediatorObservableRef				mVDMediator;
-		void								toggleUniform(unsigned int aIndex);
+		void								toggleUniform(int aKeyCode, unsigned int aIndex);
+		// toggle keys held down: their auto-repeat doesn't toggle again (cleared on key up)
+		std::set<int>						mHeldToggleKeys;
 	};
 }
 

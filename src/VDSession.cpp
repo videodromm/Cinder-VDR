@@ -571,10 +571,16 @@ namespace {
 }
 #endif
 
+// iCursor back to "outside" (w = -1): a shader then shows the whole window. Written only when it isn't already,
+// so a folder without cursorfollow (loadFolder clears it) doesn't keep the last cursor (review 2026-11-28)
+static void cursorOutside(VDUniformsRef aUniforms) {
+	if (aUniforms->getVec4UniformValueByName("iCursor").w != -1.0f)
+		aUniforms->setVec4UniformValueByIndex(aUniforms->ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f));
+}
+
 void VDSession::updateCursorFollow() {
 	if (!isCursorFollowing()) {
-		// off: "outside", so a shader shows the whole window
-		if (mCursorFollowFound) mVDUniforms->setVec4UniformValueByIndex(mVDUniforms->ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f));
+		cursorOutside(mVDUniforms);
 		mCursorFollowFound = false;
 		return;
 	}
@@ -591,7 +597,7 @@ void VDSession::updateCursorFollow() {
 		mCursorFollowLastFind = now;
 	}
 	if (!hwnd || IsIconic(hwnd)) {
-		mVDUniforms->setVec4UniformValueByIndex(mVDUniforms->ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f));
+		cursorOutside(mVDUniforms);
 		mCursorFollowFound = false;
 		return;
 	}
@@ -599,6 +605,7 @@ void VDSession::updateCursorFollow() {
 	RECT rc;
 	POINT topLeft = { 0, 0 };
 	if (!GetClientRect(hwnd, &rc) || !ClientToScreen(hwnd, &topLeft) || rc.right <= 0 || rc.bottom <= 0) {
+		cursorOutside(mVDUniforms);
 		mCursorFollowFound = false;
 		return;
 	}

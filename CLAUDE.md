@@ -1258,3 +1258,13 @@ Writing the cursor into `iMouse` made the UI misbehave (the user). Cursor follow
 
 `VDMidi::runAction` splits an action on `+` and runs each part with the same value (as TSWebsocketServer's `sendAction`); parts it can't run (Resolume's `rdl_...`) are skipped. Only used when Cinder isn't connected to TSWebsocketServer. Release x64 of both apps builds; not run. 6.11.28.4.
 
+
+### Fixed (2026-11-28, review of the day's changes)
+
+- `iCursor` stayed at the last cursor after loading a folder without `cursorfollow` (or when Live's window rect couldn't be read): `cursorOutside()` writes w = -1 whenever it isn't already.
+- V/T/E/C/G toggles: a held key's auto-repeat toggled again and again; now once per press (`mHeldToggleKeys`, cleared on key up). The letters toggle only alone: Ctrl/Alt/Shift + the letter are left to other uses (G's colour combos unchanged).
+- The apps' ImGui text-field guard (VDRUIProject, VDSpoutInNdiOut, the VDRUI template) now only applies to the UI window: Esc on the projector output window always closes it.
+- `VDMidiActions::uniformOfAction` finds the uniform in any part of a `+` action, not only the first.
+
+Release x64 of both apps builds; not run. 6.11.28.5.
+
