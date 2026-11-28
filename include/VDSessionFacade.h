@@ -186,6 +186,11 @@ namespace videodromm
 		unsigned int			getSelectedFbo();
 		void					setWebAppUrl(const std::string& aUrl);
 		std::string				getWebAppUrl();
+		// cursor follow: see VDSession::setCursorFollow()
+		void					setCursorFollow(bool aOn);
+		bool					isCursorFollowing();
+		bool					isCursorFollowWindowFound();
+		std::string				getCursorFollowWindow();
 		// program chain on/off (saved in session.json): see VDSession::setProgramChain()
 		void					setProgramChain(bool aOn);
 		bool					getProgramChain();

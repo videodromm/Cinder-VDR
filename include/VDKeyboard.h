@@ -49,7 +49,7 @@ namespace videodromm
 		VDUniformsRef						mVDUniforms;
 		//Mediator
 		VDMediatorObservableRef				mVDMediator;
-
+		void								toggleUniform(unsigned int aIndex);
 	};
 }
 

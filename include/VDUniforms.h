@@ -230,6 +230,8 @@ namespace videodromm
 			// (-1 below the hips .. 1 above the head), iKin7 hands spread 0..1
 			IKIN0 = 292,
 			IKINCOUNT = 8,
+			// cursor follow (VDSession, mix.json "cursorfollow", 2026-11-28): a vec4 stored whole, separate from iMouse
+			ICURSOR = 240,
 
 			ICOLUMN1 = 251, // Resolume
 			ICOLUMN2 = 252,

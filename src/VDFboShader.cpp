@@ -284,6 +284,13 @@ unsigned int VDFboShader::createInputTexture(const JsonTree &json) {
 		break;
 	case VDTextureMode::SHARED: // shared
 		#if defined( CINDER_MSW )
+		{
+			// texturename = the Spout sender to receive (e.g. OBS's "Ableton"); none = Spout's active
+			// sender, which may be Cinder's own output (2026-11-28)
+			std::string spoutSender = json.hasChild("texturename") ? json.getValueForKey<string>("texturename") : "";
+			if (spoutSender == "audio" || spoutSender == "spout") spoutSender.clear();
+			mSpoutIn.setReceiverName(spoutSender);
+		}
 		mInputTextureList[0].texture = mSpoutIn.receiveTexture();
 		// set name for UI
 		mInputTextureList[0].name = mSpoutIn.getSenderName();

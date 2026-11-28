@@ -294,6 +294,8 @@ VDUniforms::VDUniforms() {
 	createVec2Uniform("RENDERSIZE", RENDERSIZE, vec2(getUniformValue(IRESOLUTIONX), getUniformValue(IRESOLUTIONY))); // isf 151
 	// vec4
 	createVec4Uniform("iMouse", IMOUSE, vec4(0.27710f, 0.5648f, 0.0f, 0.0f)); // 318
+	// cursor follow (2026-11-28): xy fbo pixels (y up), z click pulse, w 1 held / 0 up / -1 outside
+	createVec4Uniform("iCursor", ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f)); // 240
 	// vec4 azure kinect
 	createVec4Uniform("Pelvis", 200, vec4(320.0f, 240.0f, 0.0f, 0.0f));
 	createVec4Uniform("SpineNavel", 201, vec4(320.0f, 240.0f, 0.0f, 0.0f));

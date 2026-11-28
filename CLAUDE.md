@@ -1219,3 +1219,42 @@ grouping as the WebApp's folder picker. Release x64 builds (VDRUIProject); not r
   up/down have no equivalent (the export is one flat numbered list).
 - `assets/glsl/ableton/fbo0.json`: `texturecount` 39 -> 38 (the export has 38 slides).
 - Release x64 builds (VDRUIProject), VERSION 6.11.27.1 in both blocks. Not run yet.
+
+### Added (2026-11-28, cursor follow -> iMouse; letter/F-key shortcuts; FlipV label)
+
+For the FRAUG demos (`abletonmeeting/run-of-show.md`, "The Live demos"): Ableton Live reaches the projector inside
+Cinder (OBS Window Capture -> Spout -> an fbo), zoomed on the mouse so its UI is readable.
+- **Cursor follow** (`VDSession::updateCursorFollow()`, Windows only, called in `update()` after the animation):
+  a folder's `mix.json` `"settings": {"cursorfollow": "<window title part>"}` (read in `loadFolder()`; a folder
+  without it stops it) makes Cinder find the largest visible window of another process whose title contains it
+  (`EnumWindows` every 2 s), and write `iMouseX/Y` = the cursor over its client area in fbo pixels (y up),
+  `iMouseZ` = click pulse 1 -> 0 in 0.6 s (primary button, `GetAsyncKeyState`, swapped buttons handled),
+  `iMouseW` = 1 held / 0 up / -1 outside, straight into VDUniforms (no mediator: no websocket traffic). Ranges
+  widened: iMouseX/Y max 4096, iMouseW min -1 (the setter rejected out-of-range values). VDUI **Cursor** button,
+  shown only for such a folder (green following, orange window not found). Mac: TODO (stub).
+- `assets/glsl/ableton/cursorzoom.glsl` (reusable): iChannel0 zoomed ×`iPar0` around the cursor (rectangle kept
+  inside the frame; whole frame when the cursor is outside), ring on the cursor, filled while held, growing ring
+  on click. `fbo4.json` = Spout in + it; the folder's `mix.json` sets cursorfollow "Ableton Live" and iPar0 2.
+- **Shortcuts** (VDKeyboard): F1 Fx, F2 Post/Mix, F3 Warp (the mode buttons' order; F10 removed: it pauses the
+  rendering; F1 was Post, F3 Fx); v Vignette, t Toggle, e Edge, g Greyscale, c Clear toggle on key down (not
+  with Ctrl; shift/ctrl/alt+g still move the green); t's key-up no longer resets trixels. VDSession's empty `v`
+  case, which swallowed v, removed. The apps' `keyDown` (VDRUIProject, VDSpoutInNdiOut, VDRUI template) return
+  early while ImGui wants text input. VDUI: tooltips with the keys on the toggle and mode buttons; "FlipPostV"
+  labelled **FlipV** (uniform unchanged).
+- Debug x64 builds of VDRUIProject and VDSpoutInNdiOut, zero errors. Not run yet (orientation of the Spout image
+  and of the cursor's y to check at the rehearsal). VERSION 6.11.28.1 in both blocks.
+
+### Fixed (2026-11-28, Spout in ignored texturename)
+
+fbo 4 (OBS's `Ableton` sender) showed nothing: `SpoutIn` always took Spout's *active* sender (often Cinder's own output) and ignored the fbo json's `texturename`; its `mSenderName` was also never initialized. `Cinder-Spout/include/CiSpoutIn.h` gained `setReceiverName()` (Spout's `SetReceiverName`) and `getSenderName()` now returns the connected sender's name. `VDFboShader::createInputTexture()`'s SHARED case passes `texturename` (empty, `audio` or `spout` = the active sender, as before). VDRUIProject Debug|x64 builds; not run. 6.11.28.2.
+
+
+### Changed (2026-11-28, cursor follow on its own `iCursor` uniform; zoom on `iPar2`)
+
+Writing the cursor into `iMouse` made the UI misbehave (the user). Cursor follow now writes a separate vec4 **`iCursor`** (index 240, `ICURSOR`, stored whole like the Kinect joints, so no float components; declared in `assets/shadertoy.vd` and `WebApp/public/shadertoy.vd`), set to w = -1 when following stops or the window is minimized. `iMouse` is untouched again and its ranges are back to 0..1280 / 0..800 / w 0..1. `cursorzoom.glsl` reads `iCursor`; its zoom moved from `iPar0` (whose UI range didn't work) to `iPar2` 0..1 -> x1..x4 (`mix.json`: 0.33 = x2). VDRUIProject + VDSpoutInNdiOut Debug and Release x64 build; not run. 6.11.28.3.
+
+
+### Added (2026-11-28, several MIDI actions in one: `+`)
+
+`VDMidi::runAction` splits an action on `+` and runs each part with the same value (as TSWebsocketServer's `sendAction`); parts it can't run (Resolume's `rdl_...`) are skipped. Only used when Cinder isn't connected to TSWebsocketServer. Release x64 of both apps builds; not run. 6.11.28.4.
+

@@ -18,6 +18,11 @@ void VDKeyboard::setupKeyboard(VDMediatorObservableRef aVDMediator) {
 	mVDMediator = aVDMediator;
 }
 
+// 0 <-> 1, through the mediator like the UI's toggle buttons (websocket clients follow)
+void VDKeyboard::toggleUniform(unsigned int aIndex) {
+	mVDMediator->setUniformValue(aIndex, mVDUniforms->getUniformValue(aIndex) != 0.0f ? 0.0f : 1.0f);
+}
+
 bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 
 	bool handled = true;
@@ -61,9 +66,30 @@ bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 		if (isAltDown) {
 			mVDMediator->setUniformValue(mVDUniforms->IBACKGROUNDCOLORY, math<float>::max(mVDUniforms->getUniformValue(mVDUniforms->IBACKGROUNDCOLORY) + delta, 0.0f));
 		}
-		else {
+		else if (isShiftDown || isModDown) {
 			mVDMediator->setUniformValue(mVDUniforms->ICOLORY, math<float>::max(mVDUniforms->getUniformValue(mVDUniforms->ICOLORY) + delta, 0.0f));
 		}
+		else {
+			// g alone: Greyscale (2026-11-28; shift/ctrl+g still move the green)
+			toggleUniform(mVDUniforms->IGREYSCALE);
+		}
+		break;
+	// toggles named like VDUI's buttons (2026-11-28; their tooltips show the key); ctrl+key left free
+	case KeyEvent::KEY_v:
+		if (isModDown) { handled = false; break; }
+		toggleUniform(mVDUniforms->IVIGNETTE);
+		break;
+	case KeyEvent::KEY_t:
+		if (isModDown) { handled = false; break; }
+		toggleUniform(mVDUniforms->ITOGGLE);
+		break;
+	case KeyEvent::KEY_e:
+		if (isModDown) { handled = false; break; }
+		toggleUniform(mVDUniforms->IEDGE);
+		break;
+	case KeyEvent::KEY_c:
+		if (isModDown) { handled = false; break; }
+		toggleUniform(mVDUniforms->ICLEAR);
 		break;
 	case KeyEvent::KEY_b:
 		if (isAltDown) {
@@ -137,14 +163,16 @@ bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 		// imgseq next
 		//decrementSequencePosition();
 		break;
-	case KeyEvent::KEY_v:
-		//if (isModDown) fboFlipV(0);// TODO other indexes mVDSettings->mFlipV = !mVDSettings->mFlipV; useless?
-		break;
+	// display modes, in the order of VDUI's mode buttons (2026-11-28): F1 Fx, F2 Post ("Mix" with the program chain), F3 Warp.
+	// Warp was on F10, which pauses the rendering (the debugger's / Windows' menu key).
 	case KeyEvent::KEY_F1:
-		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::POST);		
+		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::FX);
+		break;
+	case KeyEvent::KEY_F2:
+		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::POST);
 		break;
 	case KeyEvent::KEY_F3:
-		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::FX);
+		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::WARP);
 		break;
 	/* case KeyEvent::KEY_F4:
 		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::FBO0);
@@ -164,9 +192,6 @@ bool VDKeyboard::handleKeyDown(KeyEvent& event) {
 	case KeyEvent::KEY_F9:
 		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::FBO5);
 		break;*/
-	case KeyEvent::KEY_F10: // pauses app in debug mode
-		mVDMediator->setUniformValue(mVDUniforms->IDISPLAYMODE, VDDisplayMode::WARP);
-		break;
 	default:
 		CI_LOG_V("session keydown: " + toString(event.getCode()));
 		handled = false;
@@ -194,10 +219,6 @@ bool VDKeyboard::handleKeyUp(KeyEvent& event) {
 		case KeyEvent::KEY_l:
 		// sobel
 		mVDMediator->setUniformValue(mVDUniforms->ISOBEL, false);
-		break;
-	case KeyEvent::KEY_t:
-		// trixels
-		mVDMediator->setUniformValue(mVDUniforms->ITRIXELS, 0.0f);
 		break;
 	case KeyEvent::KEY_i:
 		// invert

@@ -158,6 +158,20 @@ void VDMidi::removeMidiBinding(const std::string& aId) {
 	persistBinding(removed);
 }
 bool VDMidi::runAction(const std::string& aAction, float aValue) {
+	// several actions joined with "+" (2026-11-28, as TSWebsocketServer): each one runs with the same value;
+	// the ones Cinder can't run (Resolume's rdl_...) are skipped
+	if (aAction.find('+') != std::string::npos) {
+		bool any = false;
+		std::size_t start = 0;
+		while (start <= aAction.size()) {
+			std::size_t end = aAction.find('+', start);
+			if (end == std::string::npos) end = aAction.size();
+			std::string single = aAction.substr(start, end - start);
+			if (!single.empty() && runAction(single, aValue)) any = true;
+			start = end + 1;
+		}
+		return any;
+	}
 	std::string cmd;
 	int uniform = VDMidiActions::uniformOfAction(aAction, &cmd);
 	if (uniform < 0 || !mVDMediator) return false;

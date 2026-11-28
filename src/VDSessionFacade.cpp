@@ -381,6 +381,10 @@ void VDSessionFacade::setSelectedFbo(unsigned int aFboIndex) {
 unsigned int VDSessionFacade::getSelectedFbo() {
 	return mVDSession->getSelectedFbo();
 };
+void VDSessionFacade::setCursorFollow(bool aOn) { mVDSession->setCursorFollow(aOn); }
+bool VDSessionFacade::isCursorFollowing() { return mVDSession->isCursorFollowing(); }
+bool VDSessionFacade::isCursorFollowWindowFound() { return mVDSession->isCursorFollowWindowFound(); }
+std::string VDSessionFacade::getCursorFollowWindow() { return mVDSession->getCursorFollowWindow(); }
 void VDSessionFacade::setWebAppUrl(const std::string& aUrl) {
 	mVDSession->setWebAppUrl(aUrl);
 }

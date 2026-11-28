@@ -448,6 +448,23 @@ bool VDSession::loadFolder(const string& aFolderName) {
 		mLoadedFolder = slash == std::string::npos ? aFolder : aFolder.substr(slash + 1);
 		mFolderLoadCount++;
 	}
+	// cursor follow: the folder's mix.json "settings": {"cursorfollow": "<part of a window title>"}; a folder
+	// without it stops it, so iMouse is free again for the other folders' shaders
+	{
+		std::string follow;
+		const fs::path mixFile = getAssetPath("") / aFolder / "mix.json";
+		if (fs::exists(mixFile)) {
+			try {
+				ci::Json mix = ci::loadJson(mixFile);
+				follow = mix.value("settings", ci::Json::object()).value("cursorfollow", std::string());
+			}
+			catch (const std::exception& e) {
+				CI_LOG_W("loadFolder " << aFolder << ": mix.json cursorfollow not read: " << e.what());
+			}
+		}
+		setCursorFollowWindow(follow);
+		mCursorFollowFound = false;
+	}
 	// a folder with its own fbos replaces every fbo of the previous one (without this, fbos past
 	// this folder's count stayed, and fbo0 was appended at the end, see createFboShaderTexture)
 	// the previous fbos, put back if not one fbo of this folder loads
@@ -527,6 +544,88 @@ bool VDSession::showUI() {
 	return mShowUI;
 };
 
+#if defined( CINDER_MSW )
+#include "cinder/msw/CinderMsw.h"
+namespace {
+	struct CursorFollowSearch {
+		std::wstring	title;
+		HWND			best = nullptr;
+		LONG			bestArea = 0;
+	};
+	BOOL CALLBACK cursorFollowEnum(HWND aHwnd, LPARAM aParam) {
+		auto* search = reinterpret_cast<CursorFollowSearch*>(aParam);
+		if (!IsWindowVisible(aHwnd) || IsIconic(aHwnd)) return TRUE;
+		DWORD pid = 0;
+		GetWindowThreadProcessId(aHwnd, &pid);
+		if (pid == GetCurrentProcessId()) return TRUE;	// never our own windows
+		wchar_t text[512];
+		if (GetWindowTextW(aHwnd, text, 512) <= 0) return TRUE;
+		if (std::wstring(text).find(search->title) == std::wstring::npos) return TRUE;
+		RECT rc;
+		GetClientRect(aHwnd, &rc);
+		const LONG area = (rc.right - rc.left) * (rc.bottom - rc.top);
+		// several matches (Live's second window has the same title): the largest
+		if (area > search->bestArea) { search->best = aHwnd; search->bestArea = area; }
+		return TRUE;
+	}
+}
+#endif
+
+void VDSession::updateCursorFollow() {
+	if (!isCursorFollowing()) {
+		// off: "outside", so a shader shows the whole window
+		if (mCursorFollowFound) mVDUniforms->setVec4UniformValueByIndex(mVDUniforms->ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f));
+		mCursorFollowFound = false;
+		return;
+	}
+#if defined( CINDER_MSW )
+	const double now = getElapsedSeconds();
+	HWND hwnd = (HWND)mCursorFollowHwnd;
+	// look the window up again every 2 s (moved to another window, or a second window opened), at once if it's gone
+	if (!hwnd || !IsWindow(hwnd) || now - mCursorFollowLastFind > 2.0) {
+		CursorFollowSearch search;
+		search.title = ci::msw::toWideString(mCursorFollowWindow);
+		EnumWindows(cursorFollowEnum, reinterpret_cast<LPARAM>(&search));
+		hwnd = search.best;
+		mCursorFollowHwnd = hwnd;
+		mCursorFollowLastFind = now;
+	}
+	if (!hwnd || IsIconic(hwnd)) {
+		mVDUniforms->setVec4UniformValueByIndex(mVDUniforms->ICURSOR, vec4(0.0f, 0.0f, 0.0f, -1.0f));
+		mCursorFollowFound = false;
+		return;
+	}
+	// the client area: what OBS's Window Capture sends by default ("Client area" ticked)
+	RECT rc;
+	POINT topLeft = { 0, 0 };
+	if (!GetClientRect(hwnd, &rc) || !ClientToScreen(hwnd, &topLeft) || rc.right <= 0 || rc.bottom <= 0) {
+		mCursorFollowFound = false;
+		return;
+	}
+	mCursorFollowFound = true;
+	POINT cursor;
+	if (!GetCursorPos(&cursor)) return;
+	const float u = (float)(cursor.x - topLeft.x) / (float)rc.right;
+	const float v = (float)(cursor.y - topLeft.y) / (float)rc.bottom;
+	const bool inside = u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f;
+	// the primary button, also when the mouse's buttons are swapped
+	const int button = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON;
+	const bool down = (GetAsyncKeyState(button) & 0x8000) != 0;
+	if (down && !mCursorFollowWasDown && inside) mCursorFollowClickTime = now;
+	mCursorFollowWasDown = down;
+	const float pulse = (float)math<double>::clamp(1.0 - (now - mCursorFollowClickTime) / 0.6, 0.0, 1.0);
+	const float x = math<float>::clamp(u, 0.0f, 1.0f) * mVDParams->getFboWidth();
+	const float y = (1.0f - math<float>::clamp(v, 0.0f, 1.0f)) * mVDParams->getFboHeight();
+	const float w = inside ? (down ? 1.0f : 0.0f) : -1.0f;
+	// straight into the uniform, not through the mediator: no websocket message 60 times a second.
+	// Its own vec4 iCursor, not iMouse (which the UI uses).
+	mVDUniforms->setVec4UniformValueByIndex(mVDUniforms->ICURSOR, vec4(x, y, pulse, w));
+#else
+	// TODO Mac: CGEventGetLocation + CGWindowListCopyWindowInfo for the window's bounds
+	mCursorFollowFound = false;
+#endif
+}
+
 std::string VDSession::getModeName(unsigned int aMode) {
 	if (aMode > mModesList.size() - 1) aMode = mModesList.size() - 1;
 	// with the program chain, Post mode shows the program: the mix with its effects
@@ -540,6 +639,8 @@ void VDSession::update() {
 
 	// fps calculated in main app
 	mVDAnimation->update();
+	// after the animation, which rebuilds iMouse from iMouseX..W every frame
+	updateCursorFollow();
 	// video frames first, so every fbo rendering below (and every fbo using a video from the
 	// shared pool) sees this frame's image
 	mVDMix->updateVideoSources();
@@ -973,9 +1074,7 @@ bool VDSession::handleKeyDown(KeyEvent& event)
 			// imgseq next
 			//decrementSequencePosition();
 			break;
-		case KeyEvent::KEY_v:
-			//if (isModDown) fboFlipV(0);// TODO other indexes mVDSettings->mFlipV = !mVDSettings->mFlipV; useless?
-			break;
+		// v is Vignette now (VDKeyboard, 2026-11-28): this empty case used to swallow it
 		case KeyEvent::KEY_h:
 			if (isModDown) {
 				//fboFlipH(0);// TODO other indexes mVDSettings->mFlipH = !mVDSettings->mFlipH; useless?

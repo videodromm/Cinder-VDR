@@ -296,6 +296,16 @@ namespace videodromm {
 			mWebAppUrl = webAppUrl;
 		};
 		std::string								getWebAppUrl() { return mWebAppUrl; };
+		// cursor follow (2026-11-28, Windows): the system cursor over another app's window (title containing
+		// mCursorFollowWindow, e.g. "Ableton Live" captured by OBS into a Spout fbo) drives iMouseX..W:
+		// X, Y = the cursor in fbo pixels (y up, Shadertoy style), Z = click pulse 1 -> 0 in 0.6 s,
+		// W = 1 button held, 0 up, -1 cursor outside the window. Set by a folder's mix.json
+		// "settings": {"cursorfollow": "Ableton Live"}; the UI's Cursor button turns it on/off.
+		void									setCursorFollow(bool aOn) { mCursorFollowOn = aOn; }
+		bool									isCursorFollowing() { return mCursorFollowOn && !mCursorFollowWindow.empty(); }
+		bool									isCursorFollowWindowFound() { return mCursorFollowFound; }
+		const std::string&						getCursorFollowWindow() { return mCursorFollowWindow; }
+		void									setCursorFollowWindow(const std::string& aTitle) { mCursorFollowWindow = aTitle; mCursorFollowHwnd = nullptr; }
 		// the program chain (2026-11-12, studies/mixette-fx.md): fbos -> mixette -> post = the "program", which every
 		// output shows: Post mode (shown as "Mix"), the warps on their default Mix input, Fx's height field. Off = the
 		// old routing (warps and Fx on the raw mixette, effects only in Post mode), kept to fall back during a show.
@@ -475,6 +485,15 @@ namespace videodromm {
 		bool							setDefaultFolder(const string& aFolder);
 		std::string						mDefaultFolder;
 		bool							mDefaultFolderRead = false;
+		// cursor follow (see setCursorFollow)
+		void							updateCursorFollow();
+		std::string						mCursorFollowWindow;
+		bool							mCursorFollowOn = true;
+		bool							mCursorFollowFound = false;
+		void*							mCursorFollowHwnd = nullptr;	// HWND
+		double							mCursorFollowLastFind = -10.0;
+		double							mCursorFollowClickTime = -10.0;
+		bool							mCursorFollowWasDown = false;
 		bool							mExternalDragActive = false;
 		ci::vec2						mExternalDragPos;
 		void							loadAudioFile(const string& aFile);
