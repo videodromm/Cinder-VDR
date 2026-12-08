@@ -184,7 +184,7 @@ VDUniforms::VDUniforms() {
 	// iTrack 
 	createFloatUniform("iTrack", ITRACK, 0.0f, 0.0f, 90000.0f); // 71
 	// vignette amount
-	createFloatUniform("iVAmount", IVAMOUNT, 0.91f, 0.0f, 1.0f); // 72
+	createFloatUniform("iVAmount", IVAMOUNT, 1.0f, 0.0f, 2.0f); // 72 vignette size in post.glsl (2026-12-08): 1 = the frame height, default
 	//createVec3Uniform("iChannelResolution[0]", 63, vec3(mVDParams->getFboWidth(), mVDParams->getFboHeight(), 1.0));
 	createFloatUniform("iDateX", IDATEX, 0.91f, 0.0f, 90000.0f); // 73 25 hours
 	createFloatUniform("iDateY", IDATEY, 0.91f, 0.0f, 90000.0f); // 74 25 hours

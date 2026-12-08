@@ -724,6 +724,7 @@ void VDSession::renderPostToFbo()
 		mGlslPost->uniform("iToggle", mVDUniforms->getUniformValue(mVDUniforms->ITOGGLE));
 		mGlslPost->uniform("iGreyScale", mVDUniforms->getUniformValue(mVDUniforms->IGREYSCALE));
 		mGlslPost->uniform("iVignette", mVDUniforms->getUniformValue(mVDUniforms->IVIGNETTE));
+		mGlslPost->uniform("iVAmount", mVDUniforms->getUniformValue(mVDUniforms->IVAMOUNT)); // vignette size (1 = the frame height, 2026-12-08)
 		mGlslPost->uniform("iEdge", mVDUniforms->getUniformValue(mVDUniforms->IEDGE)); // vignette: repeat its border pixels outside it
 		mGlslPost->uniform("iSteps", mVDUniforms->getUniformValue(mVDUniforms->ISTEPS)); // vignette trail speed
 		mGlslPost->uniform("iFrame", (float)getElapsedFrames()); // vignette trail: under 1 px per frame, moves on some frames only
