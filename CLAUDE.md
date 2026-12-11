@@ -1302,6 +1302,21 @@ fails; in Release the assert is compiled out and the code goes on with an invali
 `VIDEODROMM PATCH (2026-12-11)` in the file): `OnDeviceStateChanged` initializes COM (MTA) around the rebuild and
 uninitializes it after; `parseDevices` logs and returns / skips the device on every failed call instead of asserting
 (a device can vanish mid-enumeration), checks the format blob before reading it, and clears its PROPVARIANTs.
-`cinder.lib` rebuilt (Debug + Release x64, v145) and VDRUIProject rebuilt, on the Acer. **The `Cinder` folder has no
-git**: the patch lives only in the synced file (a fork `brucelane/Cinder` was proposed the same day). The Mac doesn't
-need it: WASAPI is Windows-only. Not yet checked: unplugging the RC-600 with Cinder running.
+`cinder.lib` rebuilt (Debug + Release x64, v145) and VDRUIProject rebuilt, on the Acer. The Mac doesn't need it: WASAPI is
+Windows-only. Checked by the user the same day: Cinder survives unplugging the RC-600.
+
+### Changed (2026-12-11, 6.12.11.3, on the Acer: Cinder on git, fork `videodromm/Cinder` branch `videodromm`)
+The Windows `Cinder` folder is now a git repo: `origin` = `https://github.com/videodromm/Cinder.git`, branch
+**`videodromm`**, `upstream` = `cinder/Cinder`. The folder isn't the fork's `master` (0.9.4dev, asio 1.36, vc2026 +
+json fix, 2026-06): it is Cinder 0.9.3dev with asio 1.18.1, closest to upstream `e203ce729` (2025-10-28), so the branch
+starts there and holds our changes as commits: `.gitignore` (our `Cinder-*` blocks are their own repos; the old
+`!blocks/[...]` line is a character class that let them through), the vc2026 project + `JsonTree.cpp` in the CMake list,
+the OSC bounds checks (security review 2026-10-11), the WASAPI unplug fix, and the vc2019 projects as found on disk
+(x64 only). The files missing from this folder (docs, tests, samples, Android, 66 asio headers: about 1900) are marked
+`skip-worktree` so they don't show as deleted; `samples/_opengl/NvidiaMulticast/` is in `.git/info/exclude`. Built libs
+(`lib/msw/x64/{Debug,Release}`) stay ignored. Upstream has no commit after 2026-03-20, so nothing newer to take.
+Moving to the fork's `master` (asio 1.36) would need Cinder-HTTP and Cinder-WebSocketPP changes: not planned.
+`git-sync.bat` syncs it (Windows only: the Mac keeps its own Cinder checkout). Another Windows PC, once: `git init -b
+videodromm`, `git remote add origin https://github.com/videodromm/Cinder.git`, `git fetch origin videodromm`,
+`git reset --mixed origin/videodromm`, `git branch -u origin/videodromm`, then
+`git ls-files -d -z | xargs -0 git update-index --skip-worktree` (Git Bash).
