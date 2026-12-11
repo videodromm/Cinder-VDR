@@ -530,8 +530,17 @@ void VDAnimation::update() {
 		((float)getElapsedSeconds() - mVDUniforms->getUniformValue(mVDUniforms->ISTART)) *
 		mVDUniforms->getUniformValue(mVDUniforms->ISPEED) *
 		mVDUniforms->getUniformValue(mVDUniforms->ITIMEFACTOR));
+	// Ableton Live leads while it plays (setLiveClock), unless Cinder's own song plays (Cinder wins then)
+	const bool liveLeads = isLiveClock() && !isAudioFilePlaying();
+	if (liveLeads) {
+		const double beats = std::max(0.0, getLiveBeat());
+		const float bpm = (float)mLiveBpm;
+		mVDUniforms->setTime((float)(beats * 60.0 / mLiveBpm));
+		mVDUniforms->setSongPosition((float)beats);
+		if (mVDUniforms->getUniformValue(mVDUniforms->IBPM) != bpm) mVDUniforms->setUniformValue(mVDUniforms->IBPM, bpm);
+	}
 	// the audio file is the clock once played or scrubbed (paused = frozen shaders)
-	if (isAudioFileClock()) {
+	else if (isAudioFileClock()) {
 		const float songTime = (float)mSamplePlayerNode->getReadPositionTime();
 		mVDUniforms->setTime(songTime);
 		// with the song's tempo, the beat/bar uniforms (and VDUI's Beat/Bar) are the song's position

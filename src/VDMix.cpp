@@ -504,7 +504,10 @@ namespace videodromm {
 		// ITIME = the clock video's position (paused = frozen shaders, Play resumes in sync).
 		// Runs after VDAnimation::update(), which sets the free-running ITIME.
 		if (!mClockVideo.empty() && !mVDAnimation->isAudioFileClock()) {
-			if (VDVideoSourceRef clock = getVideoSource(mClockVideo)) mVDUniforms->setTime(clock->getPositionSeconds());
+			// Ableton Live leads (VDAnimation::isLiveClock) unless the folder's video plays: Cinder's song wins
+			if (VDVideoSourceRef clock = getVideoSource(mClockVideo)) {
+				if (clock->isPlaying() || !mVDAnimation->isLiveClock()) mVDUniforms->setTime(clock->getPositionSeconds());
+			}
 		}
 	}
 

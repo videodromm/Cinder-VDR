@@ -116,6 +116,10 @@ namespace videodromm {
 		void								requestTransport(const std::string& aCommand, double aPosition) { mTransportRequests.push_back({ aCommand, aPosition }); }
 		std::vector<std::pair<std::string, double>>	takeTransportRequests() { std::vector<std::pair<std::string, double>> r; r.swap(mTransportRequests); return r; }
 		bool								takeFolderQuery() { bool q = mFolderQuery; mFolderQuery = false; return q; }
+		// websocket "clock" from TSWebsocketServer (Ableton Live's, 2026-12-11): the latest one, applied in VDSessionFacade::update()
+		struct LiveClock { bool playing; double beat; double bpm; };
+		void								setLiveClock(bool aPlaying, double aBeat, double aBpm) { mLiveClock = { aPlaying, aBeat, aBpm }; mLiveClockNew = true; }
+		bool								takeLiveClock(LiveClock& aOut) { if (!mLiveClockNew) return false; mLiveClockNew = false; aOut = mLiveClock; return true; }
 		// websocket "slide" from a slide deck (abletonmeeting): image aIndex of fbo aFbo's sequence, only
 		// while aFolder is the loaded folder (handled in VDSessionFacade::update())
 		struct SlideRequest { std::string folder; unsigned int fbo; int index; };
@@ -153,6 +157,8 @@ namespace videodromm {
 	private:
 		std::string							mRequestedFolder;
 		bool								mFolderQuery = false;
+		LiveClock							mLiveClock = { false, 0.0, 0.0 };
+		bool								mLiveClockNew = false;
 		std::vector<std::pair<std::string, double>>	mTransportRequests;
 		std::vector<SlideRequest>			mSlideRequests;
 		std::vector<VDUniformObserverRef>	mObservers;

@@ -1277,3 +1277,17 @@ Then: Midi's MidiIn and MidiOut side by side in one table ("Ports"), a checkbox 
 
 ### Added (2026-12-08, vignette size: iVAmount)
 `iVAmount` (72, unused until now) is the vignette's size in `assets/post.glsl`: `vs = vec2(2.0, 1.1) / max(iVAmount, 0.05)`, so 1 = the previous size (the frame height), smaller shrinks the circle/box, up to 2 grows it; the edge trail (iEdge) follows. iVignette (10) stays the on/off (button, V key, MIDI toggle: `toggleValue` only sets 0/1, which is why the size isn't stored in it). `VDUniforms.cpp`: default 0.91 -> 1.0, range 0..1 -> 0..2. `VDSession.cpp` sends it to the post shader. Animation pane, Effects group: the iVignette row (10) replaced by "Vignette size" (IVAMOUNT); the Render section's old "Amount" drag is labelled "Vignette size", range 0..2. No index changed (the Animation rows are a list of indexes). WebApp: the same slider (its CLAUDE.md). VDRUIProject Debug|x64 builds. Not run in Cinder yet; `live/kit` copies of post.glsl get it at the next `Build-LiveKit.ps1`.
+
+
+### Added (2026-12-11, 6.12.11.1, on the Dell: Cinder follows Ableton Live's clock)
+`studies/time-sync.md` step 2, for the 18 December jam where Live 13 leads. TSWebsocketServer (6.12.11.1) broadcasts
+`{"event":"clock","from":"live","playing","bpm","beat",...}` (Link + Live's song position, beat 0 = Live's bar 1).
+`VDWebsocket.cpp` reads it (finite values, bpm 0-1000) into `VDMediatorObservable::setLiveClock()` (latest only),
+applied in `VDSessionFacade::update()` -> `VDSession::setLiveClock()` -> `VDAnimation::setLiveClock()`. While Live plays
+(a message within 5 s) and **Cinder's own song isn't playing** (`!isAudioFilePlaying()`; a playing clock video in
+`VDMix` also wins), `VDAnimation::update()` sets ITIME = Live's song seconds (beat x 60 / bpm, extrapolated between
+messages), iBar/iBeat/iBarBeat (`setSongPosition`) and iBpm; `VDMix`'s paused clock video no longer overrides ITIME then.
+Live stopped or gone: the previous clocks as before (ITIME carries on from where Live left it). Cinder's own beat
+messages to the WebApp (params 61/62) follow. Not done: Live's start doesn't start the folder's wav/video in Cinder
+(it would play the song's audio on top of Live); 4/4 assumed (iBeatsPerBar). MSBuild Debug|x64 of `VDRUIProject` links
+clean; not run (Dell).

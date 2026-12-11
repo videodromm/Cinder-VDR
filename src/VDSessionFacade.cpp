@@ -163,6 +163,11 @@ VDSessionFacadeRef VDSessionFacade::update() {
 		}
 		// transport from the WebApp: Cinder plays the folder's song (wav, else video), the WebApp follows
 		for (auto& request : mVDMediator->takeTransportRequests()) mVDSession->transport(request.first, request.second);
+		// Ableton Live's clock (websocket "clock"): VDAnimation follows it while Live plays and no song of Cinder's plays
+		{
+			VDMediatorObservable::LiveClock clock;
+			if (mVDMediator->takeLiveClock(clock)) mVDSession->setLiveClock(clock.playing, clock.beat, clock.bpm);
+		}
 		// slides from the deck: only for the folder they belong to (a late one never scrubs a set's fbo)
 		for (auto& slide : mVDMediator->takeSlideRequests()) {
 			if (slide.folder == mVDSession->getLoadedFolder()) mVDSession->showSequenceFrame(slide.fbo, slide.index);

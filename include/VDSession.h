@@ -147,6 +147,9 @@ namespace videodromm {
 
 		// tempo
 		void							tapTempo() { mVDAnimation->tapTempo(); };
+		// Ableton Live's clock (VDSessionFacade::update(), from the websocket "clock" event)
+		void							setLiveClock(bool aPlaying, double aBeat, double aBpm) { mVDAnimation->setLiveClock(aPlaying, aBeat, aBpm); }
+		bool							isLiveClock() { return mVDAnimation->isLiveClock(); }
 		void							toggleUseTimeWithTempo() { mVDAnimation->toggleUseTimeWithTempo(); };
 		void							useTimeWithTempo() { mVDAnimation->useTimeWithTempo(); };
 		bool							getUseTimeWithTempo() { return mVDAnimation->getUseTimeWithTempo(); };

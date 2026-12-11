@@ -199,6 +199,18 @@ void VDWebsocket::parseMessage(std::string msg) {
 								mVDMediator->requestTransport(cmd, position);
 							}
 						}
+						else if (val == "clock") {
+							// Ableton Live's clock from TSWebsocketServer (2026-12-11, studies/time-sync.md):
+							// {"event":"clock","from":"live","playing":true,"bpm":120,"beat":38.5,...}, beat from Live's bar 1 = 0
+							const bool fromLive = json.hasChild("from") && json.getChild("from").getValue<std::string>() == "live";
+							if (fromLive && json.hasChild("bpm") && json.hasChild("beat")) {
+								const double bpm = json.getChild("bpm").getValue<double>();
+								const double beat = json.getChild("beat").getValue<double>();
+								const bool playing = json.hasChild("playing") && json.getChild("playing").getValue<bool>();
+								if (std::isfinite(bpm) && bpm > 0.0 && bpm < 1000.0 && std::isfinite(beat) && beat > -1000.0 && beat < 1.0e7)
+									mVDMediator->setLiveClock(playing, beat, bpm);
+							}
+						}
 						else if (val == "slide") {
 							// a slide deck (abletonmeeting): {"event":"slide","message":12,"folder":"ableton","fbo":0}
 							// = image 12 of fbo 0's sequence, held; ignored unless that folder is loaded

@@ -185,6 +185,16 @@ namespace videodromm
 		// the song's tempo (fbo json "bpm"), 0 = unknown: while the file is the clock, iBar/iBeat/
 		// iBarBeat and iBpm follow its position (update())
 		void							setAudioFileBpm(float aBpm) { mAudioFileBpm = aBpm; }
+		// Ableton Live leads (2026-12-11, studies/time-sync.md): TSWebsocketServer's {"event":"clock","from":"live"}
+		// (Link + Live's song position), 10 a second while Live plays. While Live plays and no song of Cinder's own
+		// plays, ITIME = Live's song seconds and iBar/iBeat/iBarBeat/iBpm follow Live (update(); VDMix's video clock too)
+		void							setLiveClock(bool aPlaying, double aBeat, double aBpm) {
+			mLivePlaying = aPlaying; mLiveBeat = aBeat; mLiveBpm = aBpm; mLiveAt = ci::app::getElapsedSeconds();
+		}
+		// Live plays and its clock is fresh (the server sends at least every 2 s)
+		bool							isLiveClock() { return mLivePlaying && mLiveBpm > 0.0 && ci::app::getElapsedSeconds() - mLiveAt < 5.0; }
+		// Live's beat now (from Live's bar 1 = 0), extrapolated since the last message
+		double							getLiveBeat() { return mLiveBeat + (mLivePlaying ? (ci::app::getElapsedSeconds() - mLiveAt) * mLiveBpm / 60.0 : 0.0); }
 		float							getAudioFileBpm() { return mAudioFileBpm; }
 		double							getAudioFilePosition() { return mSamplePlayerNode ? mSamplePlayerNode->getReadPositionTime() : 0.0; }
 		double							getAudioFileDuration() { return mSamplePlayerNode ? mSamplePlayerNode->getNumSeconds() : 0.0; }
@@ -259,6 +269,10 @@ namespace videodromm
 		bool							mAudioFileWasPlaying = false;
 		bool							mAudioFileClock = false;
 		float							mAudioFileBpm = 0.0f;
+		bool							mLivePlaying = false;
+		double							mLiveBeat = 0.0;
+		double							mLiveBpm = 0.0;
+		double							mLiveAt = -100.0;
 		std::map<int, int>				freqIndexes;
 		bool							mAudioBuffered = false;
 		ci::gl::TextureRef				mAudioTexture;
