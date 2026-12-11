@@ -1291,3 +1291,17 @@ Live stopped or gone: the previous clocks as before (ITIME carries on from where
 messages to the WebApp (params 61/62) follow. Not done: Live's start doesn't start the folder's wav/video in Cinder
 (it would play the song's audio on top of Live); 4/4 assumed (iBeatsPerBar). MSBuild Debug|x64 of `VDRUIProject` links
 clean; not run (Dell).
+
+### Fixed (2026-12-11, 6.12.11.2, on the Acer: Cinder crashed when a USB audio device was unplugged; **Cinder core patched**)
+Unplugging the RC-600 (a USB audio device: "RC-600 USB Audio") crashed VDRUIProject, Release and Debug alike; the user
+had seen it for a long time. Debug stack: `DeviceManagerWasapi::Impl::OnDeviceStateChanged` (called by MMDevAPI on a
+Windows thread-pool thread) -> `rebuildDeviceInfoSet()` -> `parseDevices()`: `CI_ASSERT( hr == S_OK )` after
+`CoCreateInstance( MMDeviceEnumerator )` (line 286) -> `abort()`. COM isn't initialized on that pool thread, so the call
+fails; in Release the assert is compiled out and the code goes on with an invalid pointer. Any USB audio device does it.
+**Fix in Cinder core** (`Cinder/src/cinder/audio/msw/DeviceManagerWasapi.cpp`, approved by the user, marked
+`VIDEODROMM PATCH (2026-12-11)` in the file): `OnDeviceStateChanged` initializes COM (MTA) around the rebuild and
+uninitializes it after; `parseDevices` logs and returns / skips the device on every failed call instead of asserting
+(a device can vanish mid-enumeration), checks the format blob before reading it, and clears its PROPVARIANTs.
+`cinder.lib` rebuilt (Debug + Release x64, v145) and VDRUIProject rebuilt, on the Acer. **The `Cinder` folder has no
+git**: the patch lives only in the synced file (a fork `brucelane/Cinder` was proposed the same day). The Mac doesn't
+need it: WASAPI is Windows-only. Not yet checked: unplugging the RC-600 with Cinder running.
