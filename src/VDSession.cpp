@@ -930,6 +930,30 @@ void VDSession::fileDrop(FileDropEvent event) {
 	//if (index < 2 || y < mVDSettings->uiYPosRow3 || y > mVDSettings->uiYPosRow3 + mVDSettings->uiPreviewH) index = 0;
 	ci::fs::path mPath = event.getFile(event.getNumFiles() - 1);
 	std::string absolutePath = mPath.string();
+	// a track folder, or its track.json: that track is loaded, as the WebApp does with the same drop (2026-12-16).
+	// One from assets/archives/glsl (repos/scripts/archive-tracks.mjs) is moved back into assets/glsl first.
+	{
+		ci::fs::path dropped = mPath;
+		const bool isTrackJson = dropped.filename().string() == "track.json";
+		if (isTrackJson) dropped = dropped.parent_path();
+		std::error_code ec;
+		if (isTrackJson || ci::fs::is_directory(dropped, ec)) {
+			const std::string name = dropped.filename().string();
+			const ci::fs::path glsl = getAssetPath("") / "glsl";
+			const ci::fs::path parent = dropped.parent_path();
+			if (parent.filename() == "glsl" && parent.parent_path().filename() == "archives" && !ci::fs::exists(glsl / name, ec)) {
+				ci::fs::rename(dropped, glsl / name, ec);
+				if (ec) {
+					CI_LOG_W("fileDrop: " << dropped.string() << " not moved back from the archives: " << ec.message());
+					return;
+				}
+				CI_LOG_I("fileDrop: " << name << " restored from the archives");
+				listFolders();
+			}
+			loadFolder(name);
+			return;
+		}
+	}
 	// use the last of the dropped files
 	int dotIndex = absolutePath.find_last_of(".");
 	int slashIndex = absolutePath.find_last_of("\\");

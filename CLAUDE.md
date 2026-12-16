@@ -1320,3 +1320,10 @@ Moving to the fork's `master` (asio 1.36) would need Cinder-HTTP and Cinder-WebS
 videodromm`, `git remote add origin https://github.com/videodromm/Cinder.git`, `git fetch origin videodromm`,
 `git reset --mixed origin/videodromm`, `git branch -u origin/videodromm`, then
 `git ls-files -d -z | xargs -0 git update-index --skip-worktree` (Git Bash).
+
+### Added (2026-12-16, 6.12.16.1: a track folder or its track.json dropped on the window loads it, archived ones restored)
+`VDSession::fileDrop()`: a dropped directory, or a `track.json` (its folder), loads that folder (`loadFolder(name)`).
+When it sits in `assets/archives/glsl` (`repos/scripts/archive-tracks.mjs`) and `assets/glsl` has no folder of that
+name, it is moved back there first (`fs::rename`, then `listFolders()`); a failed move logs and loads nothing. Other
+`.json` drops are unchanged (`fboFromJson`). Same behaviour as the WebApp's drop. MSBuild Debug|x64 of VDRUIProject
+links clean. Not runtime-tested.
