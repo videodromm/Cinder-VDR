@@ -1327,3 +1327,9 @@ When it sits in `assets/archives/glsl` (`repos/scripts/archive-tracks.mjs`) and 
 name, it is moved back there first (`fs::rename`, then `listFolders()`); a failed move logs and loads nothing. Other
 `.json` drops are unchanged (`fboFromJson`). Same behaviour as the WebApp's drop. MSBuild Debug|x64 of VDRUIProject
 links clean. Not runtime-tested.
+
+### Added (2026-12-20, VDRUI 6.12.20.1: a search box in the Folders section)
+`VDUIFolders`: "Search folders" box next to `ext` (`mFolderSearch`). Typing keeps the folders whose name contains the
+text, or whose project (track.json "project", e.g. `rm`) is the text, case-insensitive; project groups with no match are
+hidden, "No folder matches" when nothing is left, `x` clears it. The files column isn't filtered. MSBuild Debug|x64 of
+VDRUIProject links clean. Not runtime-tested.
