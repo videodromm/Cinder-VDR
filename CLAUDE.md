@@ -1333,3 +1333,10 @@ links clean. Not runtime-tested.
 text, or whose project (track.json "project", e.g. `rm`) is the text, case-insensitive; project groups with no match are
 hidden, "No folder matches" when nothing is left, `x` clears it. The files column isn't filtered. MSBuild Debug|x64 of
 VDRUIProject links clean. Not runtime-tested.
+
+### Fixed (2026-12-25, 6.12.25.1: the app starts without the assets folder)
+Without `assets` above the exe, the app closed at startup: `VDMix` loaded `mixette.glsl` unchecked (then `post.glsl`, `fx.glsl`,
+`shadertoy.vd`), an uncaught exception. `VDAssets.h` `assets::ensure()`, called first thing by `VDSettings`, writes simple built-in
+versions of the missing ones in `<temp>/videodromm-no-assets/assets` and adds that folder after the real one; the session files go
+there too when there is no real folder. Messages panel: a red line says what is missing. A new file every session needs: load it
+with `loadAsset()` and add it to `builtIn()`.

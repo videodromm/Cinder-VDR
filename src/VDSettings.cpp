@@ -3,11 +3,14 @@
 //
 
 #include "VDSettings.h"
+#include "VDAssets.h"
 
 using namespace videodromm;
 
 VDSettings::VDSettings(const std::string& filename)
 {
+	// the first object the app creates: from here on the assets folder exists
+	assets::ensure();
 	// reset no matter what, so we don't miss anything
 	reset();
 	settingsFileName = "VD" + filename + ".xml";

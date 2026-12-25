@@ -45,12 +45,7 @@ namespace videodromm {
 
 		mMixetteTexture = ci::gl::Texture::create(mVDParams->getFboWidth(), mVDParams->getFboHeight(), ci::gl::Texture::Format().loadTopDown(false));
 		mMixetteFbo = gl::Fbo::create(mVDParams->getFboWidth(), mVDParams->getFboHeight(), fboFmt);
-		fs::path mixetteFilePath = getAssetPath("") / "mixette.glsl";
-		if (!fs::exists(mixetteFilePath)) {
-			mError = mixetteFilePath.string() + " does not exist";
-			CI_LOG_W(mError);
-		}
-		mGlslMixette = gl::GlslProg::create(mVDParams->getDefaultVertexString(), loadString(loadFile(mixetteFilePath)));
+		mGlslMixette = gl::GlslProg::create(mVDParams->getDefaultVertexString(), loadString(loadAsset("mixette.glsl")));
 
 	} // constructor
 
