@@ -256,6 +256,16 @@ namespace videodromm
 			}
 #endif
 		}
+		// length in seconds, 0 while unknown (Ableton Live's timeline past the video's end, VDMix::update())
+		float getDurationSeconds() {
+#if defined( CINDER_MSW )
+			return std::max(0.0f, mVideo.getDuration());
+#elif defined( CINDER_MAC ) || defined( CINDER_LINUX )
+			return mMovie ? std::max(0.0f, mMovie->getDuration()) : 0.0f;
+#else
+			return 0.0f;
+#endif
+		}
 		// play position in seconds: the shader clock (ITIME) while this video is the folder's clock
 		float getPositionSeconds() {
 #if defined( CINDER_MSW )

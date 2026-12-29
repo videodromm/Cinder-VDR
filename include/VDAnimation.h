@@ -186,14 +186,24 @@ namespace videodromm
 		// iBarBeat and iBpm follow its position (update())
 		void							setAudioFileBpm(float aBpm) { mAudioFileBpm = aBpm; }
 		// Ableton Live leads (2026-12-11, studies/time-sync.md): TSWebsocketServer's {"event":"clock","from":"live"}
-		// (Link + Live's song position), 10 a second while Live plays. While Live plays and no song of Cinder's own
-		// plays, ITIME = Live's song seconds and iBar/iBeat/iBarBeat/iBpm follow Live (update(); VDMix's video clock too)
+		// (Link + Live's song position), 10 a second while Live plays. While Live plays, ITIME = Live's song seconds and
+		// iBar/iBeat/iBarBeat/iBpm follow Live (update()). Live wins (2026-12-29): it has the sound, so the song wav is
+		// muted (its gain; it keeps feeding the audio texture), the videos too, and the folder's video follows Live's
+		// timeline (VDMix::update())
 		void							setLiveClock(bool aPlaying, double aBeat, double aBpm) {
 			mLivePlaying = aPlaying; mLiveBeat = aBeat; mLiveBpm = aBpm; mLiveAt = ci::app::getElapsedSeconds();
 		}
 		// Live plays and its clock is fresh (the server sends at least every 2 s)
+		// a spectrum over OSC (/Spectrum, 32 floats, e.g. the Speckthor Max for Live device on Live's master): while
+		// one arrived less than 0.5 s ago, it replaces Cinder's own FFT (iFreqs, iFreq0-3 and the "audio" texture)
+		void							oscSpectrumReceived() { mOscSpectrumAt = ci::app::getElapsedSeconds(); }
+		bool							isOscSpectrum() { return ci::app::getElapsedSeconds() - mOscSpectrumAt < 0.5; }
+		double							mOscSpectrumAt = -10.0;
 		bool							isLiveClock() { return mLivePlaying && mLiveBpm > 0.0 && ci::app::getElapsedSeconds() - mLiveAt < 5.0; }
 		// Live's beat now (from Live's bar 1 = 0), extrapolated since the last message
+		double							getLiveBpm() { return mLiveBpm; }
+		// Live's song seconds now (from Live's bar 1)
+		double							getLiveSeconds() { return mLiveBpm > 0.0 ? std::max(0.0, getLiveBeat()) * 60.0 / mLiveBpm : 0.0; }
 		double							getLiveBeat() { return mLiveBeat + (mLivePlaying ? (ci::app::getElapsedSeconds() - mLiveAt) * mLiveBpm / 60.0 : 0.0); }
 		float							getAudioFileBpm() { return mAudioFileBpm; }
 		double							getAudioFilePosition() { return mSamplePlayerNode ? mSamplePlayerNode->getReadPositionTime() : 0.0; }

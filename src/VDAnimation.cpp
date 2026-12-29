@@ -392,6 +392,8 @@ ci::gl::TextureRef VDAnimation::getAudioTexture() {
 #if (defined( CINDER_MSW ) || defined( CINDER_MAC ) || defined( CINDER_LINUX ))
 	}
 #endif
+	// an OSC spectrum (Speckthor in Live) wins: the branch below builds everything from the iFreqs it wrote
+	if (isOscSpectrum()) mMagSpectrum.clear();
 	if (!mMagSpectrum.empty()) {
 		mVDUniforms->setUniformValue(mVDUniforms->IMAXVOLUME, 0.0f);
 		//maxVolume = 0.0f;//mIntensity
@@ -483,7 +485,9 @@ void VDAnimation::update() {
 	// FFT source: an audio file while it plays, the mic once it has ended or been paused (the mic
 	// toggle is only overridden on those two transitions, so it can still be switched off by hand).
 	// Video audio (Media Foundation) isn't analysed: the mic stays the source while a video plays.
-	bool filePlaying = mSamplePlayerNode && mSamplePlayerNode->isEnabled();
+	// While Ableton Live plays, Live has the sound (2026-12-29): the song wav goes on muted, and the FFT comes from the
+	// line in (Live's sound reaches it through the sound card's loopback / mix input), as when the file is paused
+	bool filePlaying = mSamplePlayerNode && mSamplePlayerNode->isEnabled() && !isLiveClock();
 	if (filePlaying && !mAudioFileWasPlaying) {
 		setUseLineIn(false);
 	}
@@ -530,8 +534,13 @@ void VDAnimation::update() {
 		((float)getElapsedSeconds() - mVDUniforms->getUniformValue(mVDUniforms->ISTART)) *
 		mVDUniforms->getUniformValue(mVDUniforms->ISPEED) *
 		mVDUniforms->getUniformValue(mVDUniforms->ITIMEFACTOR));
-	// Ableton Live leads while it plays (setLiveClock), unless Cinder's own song plays (Cinder wins then)
-	const bool liveLeads = isLiveClock() && !isAudioFilePlaying();
+	// Ableton Live leads while it plays (setLiveClock), and has the sound (2026-12-29: Live wins over Cinder's song):
+	// the song wav goes on muted (the gain is after the spectral node, so the audio texture still moves)
+	const bool liveLeads = isLiveClock();
+	if (mAudioFileGain) {
+		const float gain = liveLeads ? 0.0f : 1.0f;
+		if (mAudioFileGain->getValue() != gain) mAudioFileGain->setValue(gain);
+	}
 	if (liveLeads) {
 		const double beats = std::max(0.0, getLiveBeat());
 		const float bpm = (float)mLiveBpm;

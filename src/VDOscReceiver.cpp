@@ -193,6 +193,7 @@ void VDOscReceiver::setupOSCReceiver(VDMediatorObservableRef aVDMediator, int aO
 			if (index != std::string::npos)
 			{
 				found = true;
+				mVDAnimation->oscSpectrumReceived();
 				mVDMediator->setUniformValue(mVDUniforms->IMAXVOLUME, 0.0f);
 				// at most iFreqs' size (32): more arguments used to write past the array
 				for (int a{ 0 }; a < (int)msg.getNumArgs() && a < VDAnimation::mFFTWindowSize; a++) {
@@ -505,7 +506,10 @@ void VDOscReceiver::setupOSCReceiver(VDMediatorObservableRef aVDMediator, int aO
 		mOscReceiver->bind();
 	}
 	catch (const osc::Exception& ex) {
+		// started at launch since 2026-12-29 (Speckthor / Transthor from Live): a busy port must not stop Cinder
 		CI_LOG_E("Error binding: " << ex.what() << " val: " << ex.value());
+		mVDSettings->setErrorMsg("OSC: port " + toString(aOSCReceiverPort) + " busy, not listening");
+		return;
 	}
 
 	// UDP opens the socket and "listens" accepting any message from any endpoint. The listen

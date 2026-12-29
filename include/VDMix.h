@@ -415,6 +415,9 @@ namespace videodromm
 		// session; a client sending one every 100 ms made it scrub non-stop), the last one kept
 		double							mLastTransportSeekAt = 0.0;
 		double							mQueuedTransportSeek = -1.0;
+		// Ableton Live leads (2026-12-29): the transport video follows Live's timeline (update())
+		bool							mVideoFollowsLive = false;
+		double							mLastLiveVideoSeekAt = 0.0;
 		// renderFbo(): when each fbo last ran its shader (frame number, seconds)
 		static constexpr double			PREVIEW_INTERVAL = 1.0;
 		std::vector<uint64_t>			mFboRenderedFrame;

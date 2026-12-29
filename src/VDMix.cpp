@@ -489,20 +489,46 @@ namespace videodromm {
 				maxWeight = std::max(maxWeight, weight);
 			}
 			float volume = source->getVolumeLevel() * (maxWeight < 0.0f ? 1.0f : maxWeight);
-			source->setOutputVolume(source->isScrubbing() ? 0.0f : volume);
+			// silent while Ableton Live plays: Live has the sound (2026-12-29)
+			source->setOutputVolume(source->isScrubbing() || mVDAnimation->isLiveClock() ? 0.0f : volume);
 		}
 		if (mQueuedTransportSeek >= 0.0 && app::getElapsedSeconds() - mLastTransportSeekAt >= 0.25) {
 			if (VDVideoSourceRef video = transportVideo()) video->setPositionSeconds((float)mQueuedTransportSeek);
 			mLastTransportSeekAt = app::getElapsedSeconds();
 			mQueuedTransportSeek = -1.0;
 		}
+		// Ableton Live leads (2026-12-29): the transport video plays at Live's song time (Live's bar 1 = the video's
+		// start), kept within 0.3 s of it (a seek at most every 0.5 s), and pauses when Live stops. ITIME is Live's
+		// time then (VDAnimation::update()).
+		const bool liveLeads = mVDAnimation->isLiveClock();
+		if (liveLeads || mVideoFollowsLive) {
+			if (VDVideoSourceRef video = transportVideo()) {
+				if (liveLeads) {
+					float target = (float)mVDAnimation->getLiveSeconds();
+					const float duration = video->getDurationSeconds();
+					// past the video's end: a looping video goes round, another one holds its last frame
+					const bool past = duration > 0.0f && target >= duration - 0.05f;
+					if (past && video->isLooping()) target = std::fmod(target, duration);
+					if (past && !video->isLooping()) {
+						if (video->isPlaying()) video->pause();
+					}
+					else {
+						if (!video->isPlaying() && !video->isLoading()) video->play();
+						const double now = app::getElapsedSeconds();
+						if (std::abs(video->getPositionSeconds() - target) > 0.3f && now - mLastLiveVideoSeekAt >= 0.5) {
+							video->setPositionSeconds(target);
+							mLastLiveVideoSeekAt = now;
+						}
+					}
+				}
+				else if (video->isPlaying()) video->pause();   // Live stopped
+			}
+			mVideoFollowsLive = liveLeads;
+		}
 		// ITIME = the clock video's position (paused = frozen shaders, Play resumes in sync).
 		// Runs after VDAnimation::update(), which sets the free-running ITIME.
-		if (!mClockVideo.empty() && !mVDAnimation->isAudioFileClock()) {
-			// Ableton Live leads (VDAnimation::isLiveClock) unless the folder's video plays: Cinder's song wins
-			if (VDVideoSourceRef clock = getVideoSource(mClockVideo)) {
-				if (clock->isPlaying() || !mVDAnimation->isLiveClock()) mVDUniforms->setTime(clock->getPositionSeconds());
-			}
+		if (!mClockVideo.empty() && !mVDAnimation->isAudioFileClock() && !liveLeads) {
+			if (VDVideoSourceRef clock = getVideoSource(mClockVideo)) mVDUniforms->setTime(clock->getPositionSeconds());
 		}
 	}
 
