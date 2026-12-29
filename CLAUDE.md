@@ -1340,3 +1340,7 @@ Without `assets` above the exe, the app closed at startup: `VDMix` loaded `mixet
 versions of the missing ones in `<temp>/videodromm-no-assets/assets` and adds that folder after the real one; the session files go
 there too when there is no real folder. Messages panel: a red line says what is missing. A new file every session needs: load it
 with `loadAsset()` and add it to `builtIn()`.
+
+### Changed (2026-12-29, fbo pane: every button visible)
+
+`VDUIFbos.cpp`: the shader's name comes first, followed by its number and time (`WindGarden 31 0ms`); `fbo tex au tn S` have the next line to themselves (2 px apart), since after the name `au`, `tn` and `S` fell outside the pane. An error keeps its own line. Built in Release on the Acer, not yet seen.
